@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>OnboardFlow — Admin Dashboard</title>
+<meta name="description" content="Admin dashboard for managing new hire onboarding."/>
+<link rel="stylesheet" href="css/styles.css"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+.wellness-chart-toggle{display:flex;gap:8px;margin-bottom:16px;}
+.chart-toggle-btn{padding:6px 14px;border-radius:99px;border:1.5px solid var(--border);font-size:12px;font-weight:600;cursor:pointer;background:white;color:var(--text-secondary);transition:var(--transition);}
+.chart-toggle-btn.active{border-color:var(--primary);color:var(--primary);background:rgba(99,102,241,0.06);}
+.cred-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border);}
+.cred-row:last-child{border-bottom:none;}
+.reveal-pw{font-family:monospace;background:var(--surface);padding:4px 10px;border-radius:6px;font-size:13px;letter-spacing:0.05em;}
+.match-score-bar{height:6px;border-radius:99px;background:var(--surface);overflow:hidden;}
+.match-score-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--primary),var(--primary-end));}
+</style>
+</head>
+<body>
+<div id="toast-container"></div>
+
+<div class="layout">
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">🚀</div>
+    <span class="logo-text gradient-text">OnboardFlow</span>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">Overview</div>
+    <a class="nav-item active" data-section="overview" onclick="showSection('overview',this)">
+      <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1" stroke-width="2"/><rect x="14" y="3" width="7" height="7" rx="1" stroke-width="2"/><rect x="3" y="14" width="7" height="7" rx="1" stroke-width="2"/><rect x="14" y="14" width="7" height="7" rx="1" stroke-width="2"/></svg>
+      Dashboard
+    </a>
+    <div class="nav-section-label">Management</div>
+    <a class="nav-item" data-section="freshers" onclick="showSection('freshers',this)">
+      <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+      Fresher Management
+    </a>
+    <a class="nav-item" data-section="alerts" onclick="showSection('alerts',this)">
+      <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+      Alerts <span class="badge badge-danger" id="alert-badge">3</span>
+    </a>
+    <a class="nav-item" data-section="credentials" onclick="showSection('credentials',this)">
+      <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+      Credentials
+    </a>
+    <a class="nav-item" data-section="wellness" onclick="showSection('wellness',this)">
+      <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
+      Wellness Index
+    </a>
+    <a class="nav-item" data-section="documents" onclick="showSection('documents',this)">
+      <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+      Documents
+    </a>
+    <div class="nav-section-label">Reports</div>
+    <a class="nav-item" data-section="reports" onclick="showSection('reports',this)">
+      <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+      Reports
+    </a>
+    <a class="nav-item" href="inbox.html">
+      <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+      Inbox
+    </a>
+  </nav>
+  <div class="sidebar-footer">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <div class="avatar avatar-sm" id="sidebar-avatar">PS</div>
+      <div style="flex:1;min-width:0;">
+        <div style="font-size:13px;font-weight:600;truncate" id="sidebar-name">Priya Sharma</div>
+        <div style="font-size:11px;color:var(--text-secondary);">HR Admin</div>
+      </div>
+      <button onclick="Auth.logout()" title="Logout" style="background:none;border:none;cursor:pointer;color:#94A3B8;font-size:18px;">⇥</button>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main-content">
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div>
+      <div class="page-title" id="topbar-title">Dashboard</div>
+      <div class="page-subtitle" id="topbar-date"></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:16px;">
+      <div class="notif-bell" onclick="showSection('alerts',document.querySelector('[data-section=alerts]'))">
+        <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+        <span class="notif-badge" id="notif-badge">3</span>
+      </div>
+      <div class="dropdown">
+        <div style="display:flex;align-items:center;gap:8px;cursor:pointer;" onclick="this.nextElementSibling.classList.toggle('open')">
+          <div class="avatar avatar-sm">PS</div>
+          <span style="font-size:13px;font-weight:600;">Priya Sharma</span>
+          <span>▾</span>
+        </div>
+        <div class="dropdown-menu">
+          <div class="dropdown-item">👤 Profile</div>
+          <div class="dropdown-item">⚙️ Settings</div>
+          <div class="dropdown-divider"></div>
+          <div class="dropdown-item" onclick="Auth.logout()">🚪 Logout</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE CONTENT -->
+  <div class="page-content">
+
+    <!-- ===== OVERVIEW ===== -->
+    <div id="section-overview" class="tab-content active">
+      <div class="grid-4 mb-6" id="stat-cards"></div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="section-header">
+            <div class="section-title">Wellness Index Trends</div>
+            <div class="wellness-chart-toggle">
+              <button class="chart-toggle-btn active" onclick="switchChart('mood',this)">Mood</button>
+              <button class="chart-toggle-btn" onclick="switchChart('energy',this)">Energy</button>
+              <button class="chart-toggle-btn" onclick="switchChart('workload',this)">Workload</button>
+            </div>
+          </div>
+          <div class="chart-wrap" style="height:220px;"><canvas id="wellness-chart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="section-title mb-4">⚡ Actionable Alerts</div>
+          <div id="alerts-mini"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== FRESHER MANAGEMENT ===== -->
+    <div id="section-freshers" class="tab-content">
+      <div class="section-header mb-4">
+        <h2 class="section-title">Fresher Management</h2>
+        <div style="display:flex;gap:10px;">
+          <button class="btn-primary btn-sm" onclick="openModal('add-fresher-modal')">+ Add Fresher</button>
+          <button class="btn-ghost btn-sm" onclick="openModal('csv-import-modal')">📥 Bulk Import</button>
+        </div>
+      </div>
+      <div class="filter-bar">
+        <div class="search-input-wrap">
+          <span class="search-icon">🔍</span>
+          <input class="form-input" id="fresher-search" placeholder="Search freshers..." oninput="filterFreshers()" />
+        </div>
+        <select class="form-input" style="width:auto;" id="dept-filter" onchange="filterFreshers()">
+          <option value="">All Departments</option>
+          <option>Engineering</option><option>Marketing</option><option>Finance</option>
+        </select>
+        <select class="form-input" style="width:auto;" id="status-filter" onchange="filterFreshers()">
+          <option value="">All Statuses</option>
+          <option value="active">Active</option><option value="at-risk">At Risk</option>
+        </select>
+      </div>
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead><tr>
+            <th>Fresher</th><th>Department</th><th>Start Date</th><th>Progress</th><th>Wellness</th><th>Status</th><th>Actions</th>
+          </tr></thead>
+          <tbody id="freshers-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ===== ALERTS ===== -->
+    <div id="section-alerts" class="tab-content">
+      <h2 class="section-title mb-4">⚡ Actionable Warning Alerts</h2>
+      <div id="alerts-full"></div>
+    </div>
+
+    <!-- ===== CREDENTIALS ===== -->
+    <div id="section-credentials" class="tab-content">
+      <div class="section-header mb-4">
+        <h2 class="section-title">🔐 Credential Management</h2>
+        <div style="display:flex;gap:10px;">
+          <button class="btn-primary btn-sm" onclick="provisionAll()">⚡ Provision All</button>
+          <button class="btn-ghost btn-sm" onclick="sendCredPackage()">📨 Send Credential Package</button>
+        </div>
+      </div>
+      <div class="form-group" style="max-width:300px;">
+        <label class="form-label">Select Fresher</label>
+        <select class="form-input" id="cred-fresher-select" onchange="renderCredentials()"></select>
+      </div>
+      <div class="card" id="cred-list"></div>
+    </div>
+
+    <!-- ===== WELLNESS INDEX ===== -->
+    <div id="section-wellness" class="tab-content">
+      <h2 class="section-title mb-4">💚 Wellness Index Dashboard</h2>
+      <div class="grid-2">
+        <div class="card">
+          <div class="section-title mb-4">7-Day Mood Trends</div>
+          <div style="height:240px;"><canvas id="wellness-full-chart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="section-title mb-4">Fresher Wellness Scores</div>
+          <div id="wellness-scores-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== DOCUMENTS ===== -->
+    <div id="section-documents" class="tab-content">
+      <div class="section-header mb-4">
+        <h2 class="section-title">📄 Document Management</h2>
+        <button class="btn-primary btn-sm" onclick="openModal('upload-doc-modal')">+ Upload Document</button>
+      </div>
+      <div class="dropzone mb-4" id="doc-dropzone" onclick="openModal('upload-doc-modal')">
+        <div class="dropzone-icon">📁</div>
+        <div class="dropzone-text">Drop files here or <span>click to upload</span></div>
+      </div>
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead><tr><th>Document</th><th>Category</th><th>Version</th><th>Size</th><th>Acknowledgments</th><th>Actions</th></tr></thead>
+          <tbody id="docs-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ===== REPORTS ===== -->
+    <div id="section-reports" class="tab-content">
+      <h2 class="section-title mb-4">📊 Reports Generator</h2>
+      <div class="grid-2">
+        <div class="card">
+          <div style="font-size:32px;margin-bottom:12px;">📋</div>
+          <div class="section-title mb-2">Weekly Summary Report</div>
+          <p class="text-muted text-sm mb-4">Comprehensive overview of all fresher progress, wellness, and alerts for the week.</p>
+          <div style="display:flex;gap:8px;">
+            <button class="btn-primary btn-sm" onclick="generateReport('weekly')">Generate</button>
+            <button class="btn-ghost btn-sm" onclick="downloadReport()">📥 PDF</button>
+            <button class="btn-ghost btn-sm" onclick="emailReport()">📧 Email</button>
+          </div>
+        </div>
+        <div class="card">
+          <div style="font-size:32px;margin-bottom:12px;">💚</div>
+          <div class="section-title mb-2">Wellness Trends Report</div>
+          <p class="text-muted text-sm mb-4">Deep dive into wellness index trends, risk factors, and recommendations.</p>
+          <div style="display:flex;gap:8px;">
+            <button class="btn-primary btn-sm" onclick="generateReport('wellness')">Generate</button>
+            <button class="btn-ghost btn-sm" onclick="downloadReport()">📥 PDF</button>
+          </div>
+        </div>
+        <div class="card">
+          <div style="font-size:32px;margin-bottom:12px;">⚡</div>
+          <div class="section-title mb-2">Warning Summary</div>
+          <p class="text-muted text-sm mb-4">All active and resolved alerts with action history and outcomes.</p>
+          <div style="display:flex;gap:8px;">
+            <button class="btn-primary btn-sm" onclick="generateReport('warnings')">Generate</button>
+            <button class="btn-ghost btn-sm" onclick="downloadReport()">📥 PDF</button>
+          </div>
+        </div>
+        <div class="card">
+          <div style="font-size:32px;margin-bottom:12px;">🤝</div>
+          <div class="section-title mb-2">Buddy Performance</div>
+          <p class="text-muted text-sm mb-4">Buddy engagement, meeting frequency and fresher satisfaction scores.</p>
+          <div style="display:flex;gap:8px;">
+            <button class="btn-primary btn-sm" onclick="generateReport('buddy')">Generate</button>
+            <button class="btn-ghost btn-sm" onclick="downloadReport()">📥 PDF</button>
+          </div>
+        </div>
+      </div>
+      <div id="report-preview" class="card mt-4 hidden"></div>
+    </div>
+
+  </div><!-- /page-content -->
+</div><!-- /main-content -->
+</div><!-- /layout -->
+
+<!-- ===== MODALS ===== -->
+
+<!-- Add Fresher -->
+<div class="modal-overlay" id="add-fresher-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Add New Fresher</span>
+      <button class="btn-close" onclick="closeModal('add-fresher-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">Full Name *</label><input class="form-input" id="af-name" placeholder="e.g. Raj Patel"/></div>
+      <div class="form-group"><label class="form-label">Email *</label><input class="form-input" id="af-email" type="email" placeholder="raj@company.io"/></div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">Department *</label>
+          <select class="form-input" id="af-dept"><option>Engineering</option><option>Marketing</option><option>Finance</option><option>HR</option><option>Sales</option></select>
+        </div>
+        <div class="form-group"><label class="form-label">Start Date *</label><input class="form-input" id="af-date" type="date"/></div>
+      </div>
+      <div class="form-group"><label class="form-label">Designation</label><input class="form-input" id="af-designation" placeholder="e.g. Junior Developer"/></div>
+      <div class="form-group"><label class="form-label">Phone</label><input class="form-input" id="af-phone" placeholder="+91-XXXXXXXXXX"/></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost" onclick="closeModal('add-fresher-modal')">Cancel</button>
+      <button class="btn-primary" onclick="addFresher()">✅ Add Fresher</button>
+    </div>
+  </div>
+</div>
+
+<!-- CSV Import -->
+<div class="modal-overlay" id="csv-import-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Bulk Import Freshers</span>
+      <button class="btn-close" onclick="closeModal('csv-import-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="dropzone" id="csv-dropzone">
+        <div class="dropzone-icon">📂</div>
+        <div class="dropzone-text">Drop CSV file here or <span>browse</span></div>
+        <p class="text-xs text-muted mt-2">Format: name, email, department, start_date, designation</p>
+      </div>
+      <div class="mt-4">
+        <p class="text-sm text-muted">Sample CSV format:</p>
+        <pre style="background:var(--surface);padding:12px;border-radius:8px;font-size:12px;margin-top:8px;">name,email,department,start_date,designation
+Raj Patel,raj@company.io,Engineering,2025-04-01,Developer
+Priya G,priya@co.io,Marketing,2025-04-01,Analyst</pre>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost" onclick="closeModal('csv-import-modal')">Cancel</button>
+      <button class="btn-primary" onclick="showToast('success','CSV Imported','3 freshers added successfully.');closeModal('csv-import-modal')">📥 Import</button>
+    </div>
+  </div>
+</div>
+
+<!-- Buddy Assignment -->
+<div class="modal-overlay" id="buddy-modal">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <span class="modal-title">🤝 Assign Buddy</span>
+      <button class="btn-close" onclick="closeModal('buddy-modal')">✕</button>
+    </div>
+    <div class="modal-body" id="buddy-modal-body">
+      <!-- Populated by JS -->
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost" onclick="closeModal('buddy-modal')">Cancel</button>
+      <button class="btn-primary" id="confirm-buddy-btn" onclick="confirmBuddyAssignment()">✅ Assign Buddy</button>
+    </div>
+  </div>
+</div>
+
+<!-- Email Fresher Modal -->
+<div class="modal-overlay" id="email-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">📧 Send Email</span>
+      <button class="btn-close" onclick="closeModal('email-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">To</label><input class="form-input" id="email-to" readonly/></div>
+      <div class="form-group"><label class="form-label">Subject</label><input class="form-input" id="email-subject" placeholder="Subject line"/></div>
+      <div class="form-group"><label class="form-label">Message</label><textarea class="form-input" id="email-body" rows="5" placeholder="Type your message..."></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost" onclick="closeModal('email-modal')">Cancel</button>
+      <button class="btn-primary" onclick="sendEmail()">📨 Send Email</button>
+    </div>
+  </div>
+</div>
+
+<!-- Upload Document -->
+<div class="modal-overlay" id="upload-doc-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">📤 Upload Document</span>
+      <button class="btn-close" onclick="closeModal('upload-doc-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="dropzone mb-4"><div class="dropzone-icon">📁</div><div class="dropzone-text">Drop file or <span>browse</span></div></div>
+      <div class="form-group"><label class="form-label">Document Title</label><input class="form-input" id="doc-title" placeholder="e.g. Engineering Handbook v2"/></div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">Category</label>
+          <select class="form-input" id="doc-cat"><option>HR</option><option>Compliance</option><option>IT</option><option>Engineering</option></select>
+        </div>
+        <div class="form-group"><label class="form-label">Required For</label>
+          <select class="form-input" id="doc-required"><option value="all">All</option><option>Engineering</option><option>Marketing</option></select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost" onclick="closeModal('upload-doc-modal')">Cancel</button>
+      <button class="btn-primary" onclick="uploadDocument()">📤 Upload</button>
+    </div>
+  </div>
+</div>
+
+<!-- Generate Credentials Modal -->
+<div class="modal-overlay" id="gen-cred-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">⚙️ Generate Credentials</span>
+      <button class="btn-close" onclick="closeModal('gen-cred-modal')">✕</button>
+    </div>
+    <div class="modal-body" id="gen-cred-body"></div>
+    <div class="modal-footer">
+      <button class="btn-ghost" onclick="closeModal('gen-cred-modal')">Cancel</button>
+      <button class="btn-primary" onclick="doGenerateCreds()">⚡ Generate & Send</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/data.js"></script>
+<script>
+let currentSection = 'overview';
+let wellnessChartInstance = null;
+let wellnessMode = 'mood';
+let selectedBuddyId = null;
+let selectedFresherId = null;
+
+/* ---- Auth guard ---- */
+const currentUser = Auth.require('admin');
+if (currentUser) {
+  document.getElementById('sidebar-name').textContent = currentUser.name;
+  document.getElementById('sidebar-avatar').textContent = currentUser.avatar;
+}
+
+/* ---- Date ---- */
+document.getElementById('topbar-date').textContent = new Date().toLocaleDateString('en-IN',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+
+/* ---- Section switching ---- */
+function showSection(name, el) {
+  document.querySelectorAll('.tab-content').forEach(s=>s.classList.remove('active'));
+  document.getElementById('section-'+name).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  if(el) el.classList.add('active');
+  const titles = {overview:'Dashboard',freshers:'Fresher Management',alerts:'Alerts',credentials:'Credential Management',wellness:'Wellness Index',documents:'Document Management',reports:'Reports'};
+  document.getElementById('topbar-title').textContent = titles[name]||name;
+  currentSection = name;
+  if(name==='freshers') renderFreshers();
+  if(name==='alerts') renderAlerts(document.getElementById('alerts-full'));
+  if(name==='credentials') renderCredsSection();
+  if(name==='wellness') renderWellnessFull();
+  if(name==='documents') renderDocuments();
+}
+
+/* ---- Stat Cards ---- */
+function renderStatCards() {
+  const profiles = getCol('fresherProfiles');
+  const alerts = AlertService.getAll();
+  const avgWellness = profiles.reduce((a,b)=>a+(b.wellnessIndex||0),0)/Math.max(1,profiles.length);
+  const avgProgress = profiles.reduce((a,b)=>a+(b.overallProgress||0),0)/Math.max(1,profiles.length);
+  const stats = [
+    {icon:'👥',label:'Total Freshers',value:profiles.length,change:'+2 this month',up:true,color:'rgba(99,102,241,0.12)'},
+    {icon:'✅',label:'Active Freshers',value:profiles.filter(p=>p.status==='active').length,change:'On track',up:true,color:'rgba(16,185,129,0.12)'},
+    {icon:'💚',label:'Wellness Index',value:avgWellness.toFixed(1),suffix:'',change:'Avg. score',up:avgWellness>=6,color:'rgba(20,184,166,0.12)'},
+    {icon:'📈',label:'Completion Rate',value:Math.round(avgProgress),suffix:'%',change:'Overall progress',up:true,color:'rgba(245,158,11,0.12)'},
+    {icon:'⚠️',label:'Active Warnings',value:alerts.length,change:'Needs attention',up:false,color:'rgba(244,63,94,0.12)'},
+  ];
+  const container = document.getElementById('stat-cards');
+  container.innerHTML = stats.map(s=>`
+    <div class="stat-card">
+      <div class="stat-icon" style="background:${s.color};">${s.icon}</div>
+      <div class="stat-value gradient-text" data-target="${s.value}">${s.value}${s.suffix||''}</div>
+      <div class="stat-label">${s.label}</div>
+      <div class="stat-change ${s.up?'up':'down'}">${s.up?'▲':'▼'} ${s.change}</div>
+    </div>`).join('');
+}
+
+/* ---- Wellness Chart ---- */
+function renderWellnessChart() {
+  const checkins = getCol('wellnessCheckins').sort((a,b)=>a.date.localeCompare(b.date)).slice(-7);
+  const labels = checkins.map(c=>{ const d=new Date(c.date); return d.toLocaleDateString('en',{weekday:'short'}); });
+  const dataMap = {mood:checkins.map(c=>c.mood), energy:checkins.map(c=>c.energy), workload:checkins.map(c=>10-c.workload)};
+  const ctx = document.getElementById('wellness-chart').getContext('2d');
+  const grad = ctx.createLinearGradient(0,0,0,220);
+  grad.addColorStop(0,'rgba(99,102,241,0.3)'); grad.addColorStop(1,'rgba(99,102,241,0)');
+  if(wellnessChartInstance) wellnessChartInstance.destroy();
+  wellnessChartInstance = new Chart(ctx,{type:'line',data:{labels,datasets:[{label:wellnessMode,data:dataMap[wellnessMode],borderColor:'#6366F1',backgroundColor:grad,borderWidth:2.5,pointBackgroundColor:'#6366F1',pointRadius:4,tension:0.4,fill:true}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{min:0,max:10,grid:{color:'rgba(0,0,0,0.04)'},ticks:{font:{size:11}}},x:{grid:{display:false},ticks:{font:{size:11}}}}}});
+}
+
+function switchChart(mode, btn) {
+  wellnessMode = mode;
+  document.querySelectorAll('.chart-toggle-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderWellnessChart();
+}
+
+/* ---- Mini Alerts ---- */
+function renderAlertsMini() {
+  const alerts = AlertService.getAll().slice(0,3);
+  const container = document.getElementById('alerts-mini');
+  const colors = {low:'info',medium:'warning',high:'danger'};
+  container.innerHTML = alerts.length ? alerts.map(a=>`
+    <div class="alert alert-${colors[a.severity]||'warning'} mb-3">
+      <div class="alert-content">
+        <div class="alert-title">${a.title}</div>
+        <div class="alert-desc">${a.desc}</div>
+        <div class="alert-actions">${renderAlertActions(a)}</div>
+      </div>
+    </div>`).join('') : '<p class="text-muted text-sm">No active alerts 🎉</p>';
+}
+
+function renderAlertActions(alert) {
+  const btnMap = {
+    send_reminder:`<button class="btn-warning btn-xs" onclick="doAlertAction('${alert.id}','send_reminder','${alert.fresherId}')">📩 Send Reminder</button>`,
+    extend_deadline:`<button class="btn-ghost btn-xs" onclick="doAlertAction('${alert.id}','extend_deadline','${alert.fresherId}')">📅 Extend Deadline</button>`,
+    escalate_hr:`<button class="btn-danger btn-xs" onclick="doAlertAction('${alert.id}','escalate_hr','${alert.fresherId}')">🚨 Escalate HR</button>`,
+    send_wellness_check:`<button class="btn-success btn-xs" onclick="doAlertAction('${alert.id}','send_wellness_check','${alert.fresherId}')">💌 Send Wellness Check</button>`,
+    notify_buddy:`<button class="btn-warning btn-xs" onclick="doAlertAction('${alert.id}','notify_buddy','${alert.fresherId}')">🤝 Notify Buddy</button>`,
+    assign_remedial:`<button class="btn-primary btn-xs" onclick="doAlertAction('${alert.id}','assign_remedial','${alert.fresherId}')">📚 Assign Remedial</button>`,
+    schedule_session:`<button class="btn-secondary btn-xs" onclick="doAlertAction('${alert.id}','schedule_session','${alert.fresherId}')">📅 Schedule Session</button>`,
+    review_progress:`<button class="btn-primary btn-xs" onclick="doAlertAction('${alert.id}','review_progress','${alert.fresherId}')">🔍 Review Progress</button>`,
+    adjust_timeline:`<button class="btn-ghost btn-xs" onclick="doAlertAction('${alert.id}','adjust_timeline','${alert.fresherId}')">⏰ Adjust Timeline</button>`,
+    notify_manager:`<button class="btn-warning btn-xs" onclick="doAlertAction('${alert.id}','notify_manager','${alert.fresherId}')">👔 Notify Manager</button>`,
+    ignore:`<button class="btn-ghost btn-xs" onclick="doAlertAction('${alert.id}','ignore','${alert.fresherId}')">✖ Ignore</button>`,
+  };
+  return (alert.actions||[]).map(a=>btnMap[a]||'').join('');
+}
+
+function doAlertAction(alertId, action, fresherId) {
+  const msg = AlertService.performAction(alertId, action, fresherId);
+  showToast(action==='ignore'?'info':'success','Action Taken', msg);
+  if(action==='ignore'){ renderAlertsMini(); if(currentSection==='alerts') renderAlerts(document.getElementById('alerts-full')); }
+}
+
+function renderAlerts(container) {
+  if(!container) return;
+  const alerts = AlertService.getAll();
+  const colors = {low:'alert-info',medium:'alert-warning',high:'alert-danger'};
+  container.innerHTML = alerts.length ? alerts.map(a=>`
+    <div class="alert ${colors[a.severity]||'alert-warning'}">
+      <div style="font-size:24px;">${{low:'ℹ️',medium:'⚠️',high:'🚨'}[a.severity]||'⚠️'}</div>
+      <div class="alert-content">
+        <div class="alert-title">${a.title} <span class="badge badge-${a.severity==='high'?'danger':a.severity==='medium'?'warning':'info'} ml-2">${a.severity.toUpperCase()}</span></div>
+        <div class="alert-desc">${a.desc} <span class="text-xs text-muted">(${a.date})</span></div>
+        <div class="alert-actions">${renderAlertActions(a)}</div>
+      </div>
+    </div>`).join('') : '<div class="card text-center text-muted p-4">🎉 No active alerts! All freshers are on track.</div>';
+}
+
+/* ---- Freshers Table ---- */
+function renderFreshers(data) {
+  const profiles = data || getCol('fresherProfiles');
+  const tbody = document.getElementById('freshers-tbody');
+  if(!tbody) return;
+  tbody.innerHTML = profiles.map(p=>`
+    <tr>
+      <td><div style="display:flex;align-items:center;gap:10px;"><div class="avatar avatar-sm">${p.name.split(' ').map(n=>n[0]).join('')}</div><div><div style="font-weight:600;font-size:14px;">${p.name}</div><div class="text-xs text-muted">${p.designation}</div></div></div></td>
+      <td>${p.department}</td>
+      <td>${p.startDate}</td>
+      <td>
+        <div style="min-width:100px;">
+          <div style="font-size:12px;font-weight:600;margin-bottom:4px;">${p.overallProgress}%</div>
+          <div class="progress-bar"><div class="progress-fill" style="width:${p.overallProgress}%;"></div></div>
+        </div>
+      </td>
+      <td><span class="badge ${p.wellnessIndex>=6?'badge-success':p.wellnessIndex>=4?'badge-warning':'badge-danger'}">${p.wellnessIndex} / 10</span></td>
+      <td><span class="badge ${p.status==='active'?'badge-success':'badge-danger'} badge-pulse">${p.status}</span></td>
+      <td>
+        <div class="td-actions">
+          <button class="btn-primary btn-xs" onclick="viewFresher('${p.fresherId}')">👁 View</button>
+          <button class="btn-ghost btn-xs" onclick="openBuddyModal('${p.fresherId}')">🤝 Buddy</button>
+          <button class="btn-ghost btn-xs" onclick="openGenCred('${p.fresherId}')">🔑 Credentials</button>
+          <button class="btn-ghost btn-xs" onclick="openEmailModal('${p.fresherId}')">📧 Email</button>
+        </div>
+      </td>
+    </tr>`).join('');
+}
+
+function filterFreshers() {
+  const q = document.getElementById('fresher-search').value.toLowerCase();
+  const dept = document.getElementById('dept-filter').value;
+  const status = document.getElementById('status-filter').value;
+  const filtered = getCol('fresherProfiles').filter(p=>
+    (!q || p.name.toLowerCase().includes(q) || p.department.toLowerCase().includes(q)) &&
+    (!dept || p.department === dept) &&
+    (!status || p.status === status)
+  );
+  renderFreshers(filtered);
+}
+
+function viewFresher(id){ showToast('info','View Fresher','Opening fresher profile...'); setTimeout(()=>{ window.location.href=`fresher.html`; },800); }
+
+function openBuddyModal(fresherId) {
+  selectedFresherId = fresherId;
+  const matches = BuddyService.getTopMatches(fresherId);
+  const freshers = getCol('fresherProfiles');
+  const fp = freshers.find(p=>p.fresherId===fresherId);
+  document.getElementById('buddy-modal-body').innerHTML = `
+    <p class="text-sm text-muted mb-4">Smart matching for <strong>${fp?.name||fresherId}</strong> — Score: Department (50%) + Domain (30%) + Workload (20%)</p>
+    <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:24px;">
+    ${matches.map(b=>`
+      <div class="card" style="cursor:pointer;border:2px solid transparent;transition:0.2s;" id="buddy-opt-${b.id}" onclick="selectBuddy('${b.id}')">
+        <div style="display:flex;align-items:center;gap:14px;">
+          <div class="avatar avatar-md">${b.avatar}</div>
+          <div style="flex:1;">
+            <div style="font-weight:700;">${b.name}</div>
+            <div class="text-xs text-muted">${b.department} · ${b.designation}</div>
+            <div class="match-score-bar mt-2" style="width:200px;"><div class="match-score-fill" style="width:${b.matchScore}%;"></div></div>
+          </div>
+          <div style="font-size:20px;font-weight:800;color:var(--primary);">${b.matchScore}%</div>
+        </div>
+      </div>`).join('')}
+    </div>
+    <div class="grid-2">
+      <div class="form-group"><label class="form-label">Initial Meeting Date</label><input type="date" class="form-input" id="buddy-meeting-date" min="${today()}"/></div>
+      <div class="form-group"><label class="form-label">Meeting Type</label>
+        <select class="form-input" id="buddy-meeting-type"><option>Video</option><option>In-person</option><option>Coffee Chat</option></select>
+      </div>
+    </div>
+    <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;">
+      <input type="checkbox" id="buddy-auto-invite" checked style="accent-color:var(--primary);"/> Auto-send calendar invites to both parties
+    </label>`;
+  openModal('buddy-modal');
+}
+
+function selectBuddy(id) {
+  selectedBuddyId = id;
+  document.querySelectorAll('[id^="buddy-opt-"]').forEach(el=>el.style.borderColor='transparent');
+  document.getElementById('buddy-opt-'+id).style.borderColor = 'var(--primary)';
+}
+
+function confirmBuddyAssignment() {
+  if(!selectedBuddyId) { showToast('warning','Select a Buddy','Please select one of the recommended buddies.'); return; }
+  const date = document.getElementById('buddy-meeting-date').value;
+  BuddyService.assign(selectedFresherId, selectedBuddyId, date);
+  showToast('success','Buddy Assigned!','Invitation emails sent to both fresher and buddy.');
+  closeModal('buddy-modal');
+  renderFreshers();
+}
+
+function openEmailModal(fresherId) {
+  const fp = getCol('fresherProfiles').find(p=>p.fresherId===fresherId);
+  const user = getCol('users').find(u=>u.id===fresherId);
+  document.getElementById('email-to').value = user?.email||fresherId;
+  document.getElementById('email-subject').value = '';
+  document.getElementById('email-body').value = '';
+  openModal('email-modal');
+}
+
+function sendEmail() {
+  const to = document.getElementById('email-to').value;
+  const subject = document.getElementById('email-subject').value;
+  const body = document.getElementById('email-body').value;
+  EmailService.send(to, subject, `<p>${body}</p>`);
+  showToast('success','Email Sent!',`Mail delivered to ${to}`);
+  closeModal('email-modal');
+}
+
+function openGenCred(fresherId){
+  selectedFresherId = fresherId;
+  document.getElementById('gen-cred-body').innerHTML = `
+    <p class="text-sm text-muted mb-4">Generate and provision system credentials for this fresher.</p>
+    ${CredentialService.TYPES.map(t=>`<label style="display:flex;align-items:center;gap:10px;margin-bottom:12px;cursor:pointer;"><input type="checkbox" checked style="accent-color:var(--primary);width:16px;height:16px;"/> <span style="font-size:14px;font-weight:500;">${t}</span></label>`).join('')}`;
+  openModal('gen-cred-modal');
+}
+
+function doGenerateCreds(){
+  CredentialService.provision(selectedFresherId);
+  showToast('success','Credentials Generated!','Credential package sent via email.');
+  closeModal('gen-cred-modal');
+  if(currentSection==='credentials') renderCredsSection();
+}
+
+/* ---- Credentials Section ---- */
+function renderCredsSection() {
+  const select = document.getElementById('cred-fresher-select');
+  const profiles = getCol('fresherProfiles');
+  select.innerHTML = profiles.map(p=>`<option value="${p.fresherId}">${p.name}</option>`).join('');
+  renderCredentials();
+}
+
+function renderCredentials() {
+  const fresherId = document.getElementById('cred-fresher-select').value;
+  const creds = CredentialService.getFresherCreds(fresherId);
+  const statusColors = {pending:'cred-pending',generating:'cred-generating',generated:'cred-generated',sent:'cred-sent',acknowledged:'cred-acknowledged',active:'cred-active'};
+  document.getElementById('cred-list').innerHTML = `<div class="section-title mb-4">Credentials</div>`+
+    (creds.length ? creds.map(c=>`
+      <div class="cred-row">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <div style="font-size:22px;">${{Email:'📧',Slack:'💬',GitHub:'🐙',Jira:'🔵',VPN:'🔒',Equipment:'💻'}[c.type.split(' ')[0]]||'🔑'}</div>
+          <div>
+            <div style="font-weight:600;font-size:14px;">${c.type}</div>
+            <div class="text-xs text-muted">${c.username||'—'}</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;">
+          ${c.password?`<span class="reveal-pw" id="pw-${c.id}">••••••••</span>
+          <button class="btn-ghost btn-xs" onclick="toggleReveal('${c.id}','${c.password}')">👁</button>`:''}
+          <span class="cred-status ${statusColors[c.status]||''}">${c.status.toUpperCase()}</span>
+          <button class="btn-ghost btn-xs" onclick="advanceCred('${c.id}')">▶ Advance</button>
+        </div>
+      </div>`).join('') : '<p class="text-muted text-sm">No credentials provisioned yet. Click "Provision All" to generate.</p>');
+}
+
+function toggleReveal(id, pw) {
+  const span = document.getElementById('pw-'+id);
+  span.textContent = span.textContent.includes('•') ? pw : '••••••••';
+}
+
+function advanceCred(id) { CredentialService.advanceStatus(id); renderCredentials(); showToast('success','Status Updated','Credential status advanced.'); }
+function provisionAll() { CredentialService.provision(getCol('fresherProfiles')[0]?.fresherId); showToast('success','All Provisioned','Credentials generated and emailed.'); renderCredsSection(); }
+function sendCredPackage() { showToast('success','Package Sent','Credential package email delivered.'); }
+
+/* ---- Wellness Full ---- */
+function renderWellnessFull() {
+  const checkins = getCol('wellnessCheckins').sort((a,b)=>a.date.localeCompare(b.date)).slice(-7);
+  const labels = checkins.map(c=>new Date(c.date).toLocaleDateString('en',{weekday:'short'}));
+  const ctx = document.getElementById('wellness-full-chart').getContext('2d');
+  new Chart(ctx,{type:'line',data:{labels,datasets:[
+    {label:'Mood',data:checkins.map(c=>c.mood),borderColor:'#6366F1',backgroundColor:'rgba(99,102,241,0.1)',tension:0.4,fill:true},
+    {label:'Energy',data:checkins.map(c=>c.energy),borderColor:'#14B8A6',backgroundColor:'rgba(20,184,166,0.1)',tension:0.4,fill:true},
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top'}},scales:{y:{min:0,max:10}}}});
+
+  const profiles = getCol('fresherProfiles');
+  document.getElementById('wellness-scores-list').innerHTML = profiles.map(p=>`
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
+      <div class="avatar avatar-sm">${p.name.split(' ').map(n=>n[0]).join('')}</div>
+      <div style="flex:1;">
+        <div style="font-size:13px;font-weight:600;">${p.name}</div>
+        <div class="progress-bar mt-1"><div class="progress-fill ${p.wellnessIndex>=6?'success':p.wellnessIndex>=4?'warning':''}" style="width:${p.wellnessIndex*10}%;"></div></div>
+      </div>
+      <span class="badge ${p.wellnessIndex>=6?'badge-success':p.wellnessIndex>=4?'badge-warning':'badge-danger'}">${p.wellnessIndex}</span>
+    </div>`).join('');
+}
+
+/* ---- Documents ---- */
+function renderDocuments() {
+  const docs = getCol('documents');
+  const acks = getCol('documentAcknowledgments');
+  const tbody = document.getElementById('docs-tbody');
+  if(!tbody) return;
+  tbody.innerHTML = docs.map(d=>{
+    const ackedCount = acks.filter(a=>a.docId===d.id).length;
+    return `<tr>
+      <td><div style="font-weight:600;">${d.title}</div><div class="text-xs text-muted">${d.version}</div></td>
+      <td><span class="badge badge-gray">${d.category}</span></td>
+      <td>${d.version}</td>
+      <td>${d.size}</td>
+      <td><span class="badge badge-success">${ackedCount} / ${getCol('fresherProfiles').length}</span></td>
+      <td><div class="td-actions">
+        <button class="btn-ghost btn-xs" onclick="showToast('info','Download','Document downloaded.')">📥</button>
+        <button class="btn-ghost btn-xs" onclick="showToast('info','Version','Version history shown.')">📋</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+function uploadDocument() {
+  const title = document.getElementById('doc-title').value;
+  if(!title){ showToast('warning','Title Required','Enter a document title.'); return; }
+  addToCol('documents',{id:genId(),title,category:document.getElementById('doc-cat').value,size:'0.5MB',uploadedAt:today(),requiredFor:document.getElementById('doc-required').value,version:'v1.0'});
+  showToast('success','Document Uploaded','Document added to the library.');
+  closeModal('upload-doc-modal');
+  renderDocuments();
+}
+
+function addFresher() {
+  const name = document.getElementById('af-name').value.trim();
+  const email = document.getElementById('af-email').value.trim();
+  if(!name||!email){ showToast('warning','Required Fields','Please fill in name and email.'); return; }
+  const id = 'fresher_'+genId();
+  addToCol('users',{id,name,email,password:'fresher123',role:'fresher',avatar:name.split(' ').map(n=>n[0]).join(''),department:document.getElementById('af-dept').value,designation:document.getElementById('af-designation').value,joinDate:document.getElementById('af-date').value,startDate:document.getElementById('af-date').value,streak:0});
+  addToCol('fresherProfiles',{id:'fp_'+genId(),fresherId:id,name,department:document.getElementById('af-dept').value,designation:document.getElementById('af-designation').value,startDate:document.getElementById('af-date').value,overallProgress:0,phase:'Foundation',buddyId:null,status:'active',riskLevel:'Low',wellnessIndex:7,avgQuizScore:0,tasksCompleted:0,tasksTotal:10,streakDays:0});
+  EmailService.sendWelcome({name,email});
+  showToast('success','Fresher Added!',`${name} has been added. Welcome email sent.`);
+  closeModal('add-fresher-modal');
+  renderStatCards();
+  if(currentSection==='freshers') renderFreshers();
+}
+
+/* ---- Reports ---- */
+function generateReport(type) {
+  const html = ReportService.generateWeeklySummary(currentUser.id);
+  const preview = document.getElementById('report-preview');
+  preview.classList.remove('hidden');
+  preview.innerHTML = `<div class="section-title mb-3">📊 ${type.charAt(0).toUpperCase()+type.slice(1)} Report Preview</div><div style="overflow-x:auto;">${html}</div>`;
+  showToast('success','Report Generated','Your report is ready below.');
+}
+function downloadReport(){ showToast('info','Downloading...','Report PDF download started.'); }
+function emailReport(){ showToast('success','Report Emailed','Report sent to your inbox.'); }
+
+/* ---- Init ---- */
+renderStatCards();
+renderWellnessChart();
+renderAlertsMini();
+document.getElementById('alert-badge').textContent = AlertService.getAll().length;
+document.getElementById('notif-badge').textContent = filterCol('notifications', n=>n.userId===currentUser.id&&!n.read).length;
+</script>
+</body>
+</html>

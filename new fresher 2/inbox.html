@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>OnboardFlow — Inbox</title>
+<link rel="stylesheet" href="css/styles.css"/>
+<style>
+.inbox-wrap{display:grid;grid-template-columns:200px 300px 1fr;height:calc(100vh - 68px);}
+.folder-panel{border-right:1px solid var(--border);padding:16px;overflow-y:auto;}
+.list-panel{border-right:1px solid var(--border);overflow-y:auto;display:flex;flex-direction:column;}
+.view-panel{overflow-y:auto;padding:28px;}
+.msg-item{padding:14px 16px;border-bottom:1px solid var(--border);cursor:pointer;transition:var(--transition);}
+.msg-item:hover,.msg-item.active{background:rgba(99,102,241,.05);}
+.msg-item.unread .msg-subject{font-weight:700;}
+.compose-area{border-top:1px solid var(--border);padding:8px 16px;background:var(--surface);}
+</style>
+</head>
+<body>
+<div id="toast-container"></div>
+<div class="layout">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-logo"><div class="logo-icon">🚀</div><span class="logo-text gradient-text">OnboardFlow</span></div>
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">Navigation</div>
+    <a class="nav-item" id="back-link" href="#">← Back to Dashboard</a>
+    <div class="nav-section-label">Quick Actions</div>
+    <a class="nav-item" onclick="openModal('compose-modal')">✏️ New Message</a>
+    <a class="nav-item" onclick="refreshInbox()">🔄 Refresh</a>
+  </nav>
+  <div class="sidebar-footer">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <div class="avatar avatar-sm" id="sb-avatar">U</div>
+      <div style="flex:1;min-width:0;"><div style="font-size:13px;font-weight:600;" id="sb-name">User</div><div style="font-size:11px;color:var(--text-secondary);" id="sb-role">—</div></div>
+      <button onclick="Auth.logout()" style="background:none;border:none;cursor:pointer;color:#94A3B8;font-size:18px;">⇥</button>
+    </div>
+  </div>
+</aside>
+
+<div class="main-content">
+  <div class="topbar">
+    <div>
+      <div class="page-title">📧 Inbox</div>
+      <div class="page-subtitle" id="unread-count-label"></div>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;">
+      <div class="search-input-wrap" style="width:260px;position:relative;">
+        <span class="search-icon">🔍</span>
+        <input class="form-input" id="msg-search" placeholder="Search messages..." oninput="filterMessages()" style="padding-left:38px;"/>
+      </div>
+      <button class="btn-primary btn-sm" onclick="openModal('compose-modal')">✏️ Compose</button>
+    </div>
+  </div>
+
+  <div class="inbox-wrap">
+    <!-- FOLDERS -->
+    <div class="folder-panel">
+      <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#94A3B8;margin-bottom:12px;">Folders</div>
+      <div class="folder-item active" id="folder-inbox" onclick="switchFolder('inbox',this)">
+        📥 Inbox <span class="badge badge-danger" id="folder-unread">0</span>
+      </div>
+      <div class="folder-item" id="folder-sent" onclick="switchFolder('sent',this)">📤 Sent</div>
+      <div class="folder-item" onclick="showToast('info','Drafts','No drafts saved.')">📝 Drafts</div>
+      <div class="divider"></div>
+      <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#94A3B8;margin-bottom:12px;">Filter by Date</div>
+      <select class="form-input" id="date-filter" onchange="filterMessages()" style="margin-bottom:8px;">
+        <option value="">All Time</option>
+        <option value="today">Today</option>
+        <option value="week">This Week</option>
+        <option value="month">This Month</option>
+      </select>
+    </div>
+
+    <!-- MESSAGE LIST -->
+    <div class="list-panel">
+      <div style="padding:12px 16px;border-bottom:1px solid var(--border);font-size:13px;font-weight:600;color:var(--text-secondary);" id="list-header">Inbox</div>
+      <div style="flex:1;overflow-y:auto;" id="msg-list"></div>
+    </div>
+
+    <!-- MESSAGE VIEW -->
+    <div class="view-panel" id="msg-view">
+      <div style="text-align:center;color:var(--text-secondary);margin-top:80px;">
+        <div style="font-size:48px;margin-bottom:16px;">📭</div>
+        <div style="font-size:16px;font-weight:600;">Select a message to read</div>
+        <div class="text-sm mt-2">Your messages will appear here</div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- COMPOSE MODAL -->
+<div class="modal-overlay" id="compose-modal">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title">✏️ New Message</span><button class="btn-close" onclick="closeModal('compose-modal')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">To</label>
+        <select class="form-input" id="compose-to"></select>
+      </div>
+      <div class="form-group"><label class="form-label">Subject</label><input class="form-input" id="compose-subject" placeholder="Subject line"/></div>
+      <div class="form-group"><label class="form-label">Message</label><textarea class="form-input" id="compose-body" rows="6" placeholder="Write your message..."></textarea></div>
+      <div class="form-group">
+        <label class="form-label">Attachment</label>
+        <div class="dropzone" style="padding:20px;"><div class="dropzone-text"><span>Browse files</span> — images and PDFs supported</div></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost" onclick="closeModal('compose-modal')">Discard</button>
+      <button class="btn-primary" onclick="sendMessage()">📨 Send Message</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/data.js"></script>
+<script>
+const currentUser = Auth.require();
+if(!currentUser){ window.location.href='index.html'; }
+
+// Back link
+const dashLinks = {admin:'admin.html',fresher:'fresher.html',buddy:'buddy.html'};
+document.getElementById('back-link').href = dashLinks[currentUser.role]||'index.html';
+document.getElementById('sb-name').textContent = currentUser.name;
+document.getElementById('sb-avatar').textContent = currentUser.avatar;
+document.getElementById('sb-role').textContent = currentUser.role.charAt(0).toUpperCase()+currentUser.role.slice(1);
+
+let activeFolder = 'inbox';
+let activeMsg = null;
+let allMessages = [];
+
+/* ---- Load Messages ---- */
+function loadMessages(){
+  if(activeFolder==='inbox'){
+    allMessages = MessageService.getInbox(currentUser.id);
+  } else {
+    allMessages = MessageService.getSent(currentUser.id);
+  }
+  const unread = allMessages.filter(m=>!m.read).length;
+  document.getElementById('folder-unread').textContent = unread;
+  document.getElementById('unread-count-label').textContent = `${unread} unread message${unread!==1?'s':''}`;
+  renderList(allMessages);
+}
+
+function renderList(msgs){
+  const container = document.getElementById('msg-list');
+  container.innerHTML = msgs.length ? msgs.map(m=>`
+    <div class="msg-item ${!m.read&&activeFolder==='inbox'?'unread':''} ${activeMsg===m.id?'active':''}" onclick="viewMessage('${m.id}')">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px;">
+        <div class="msg-from">${activeFolder==='inbox'?m.fromName:m.toName}</div>
+        <div class="msg-time">${m.date}</div>
+      </div>
+      <div class="msg-subject">${m.subject}</div>
+      <div class="msg-preview">${m.body?.substring(0,80)}...</div>
+    </div>`).join('') : `<div class="p-4 text-center text-muted text-sm">No messages in ${activeFolder}</div>`;
+}
+
+function filterMessages(){
+  const q = document.getElementById('msg-search').value.toLowerCase();
+  const dateRange = document.getElementById('date-filter').value;
+  const now = new Date();
+  const filtered = allMessages.filter(m=>{
+    const match = !q || m.subject?.toLowerCase().includes(q)||m.body?.toLowerCase().includes(q)||m.fromName?.toLowerCase().includes(q);
+    if(!match) return false;
+    if(dateRange==='today') return m.date===today();
+    if(dateRange==='week'){ const d=new Date(m.date); return (now-d)<604800000; }
+    if(dateRange==='month'){ const d=new Date(m.date); return d.getMonth()===now.getMonth(); }
+    return true;
+  });
+  renderList(filtered);
+}
+
+/* ---- View Message ---- */
+function viewMessage(id){
+  const msg = findInCol('messages', m=>m.id===id);
+  if(!msg) return;
+  MessageService.markRead(id);
+  activeMsg = id;
+  const view = document.getElementById('msg-view');
+  view.innerHTML = `
+    <div style="margin-bottom:24px;">
+      <div style="font-size:22px;font-weight:800;margin-bottom:12px;">${msg.subject}</div>
+      <div style="display:flex;gap:20px;font-size:13px;color:var(--text-secondary);flex-wrap:wrap;">
+        <span>👤 <strong>From:</strong> ${msg.fromName}</span>
+        <span>📬 <strong>To:</strong> ${msg.toName}</span>
+        <span>📅 <strong>Date:</strong> ${msg.date}</span>
+        ${!msg.read||activeFolder==='inbox'?'<span class="badge badge-danger">UNREAD</span>':'<span class="badge badge-gray">READ</span>'}
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div style="font-size:15px;line-height:1.9;white-space:pre-line;padding:8px 0 24px;">${msg.body}</div>
+    <div class="divider"></div>
+    <div class="card" style="margin-top:16px;">
+      <div style="font-size:14px;font-weight:700;margin-bottom:12px;">↩ Reply</div>
+      <textarea class="form-input" id="reply-body" rows="4" placeholder="Write your reply..."></textarea>
+      <div style="display:flex;gap:10px;margin-top:12px;">
+        <button class="btn-primary btn-sm" onclick="sendReply('${msg.from}','Re: ${msg.subject.replace(/'/g,"\\'")}')">📨 Send Reply</button>
+        <button class="btn-ghost btn-sm" onclick="forwardMsg('${id}')">↗ Forward</button>
+      </div>
+    </div>`;
+  loadMessages();
+}
+
+function sendReply(to, subject){
+  const body = document.getElementById('reply-body')?.value?.trim();
+  if(!body){showToast('warning','Empty Reply','Write something before sending.');return;}
+  MessageService.send(currentUser.id, to, subject, body);
+  showToast('success','Reply Sent!','Your reply has been delivered.');
+  document.getElementById('reply-body').value='';
+}
+
+function forwardMsg(id){
+  const msg = findInCol('messages', m=>m.id===id);
+  if(!msg) return;
+  document.getElementById('compose-subject').value = `Fwd: ${msg.subject}`;
+  document.getElementById('compose-body').value = `\n\n--- Forwarded Message ---\nFrom: ${msg.fromName}\nDate: ${msg.date}\n\n${msg.body}`;
+  openModal('compose-modal');
+}
+
+/* ---- Folder Switch ---- */
+function switchFolder(name, el){
+  activeFolder = name;
+  document.querySelectorAll('.folder-item').forEach(f=>f.classList.remove('active'));
+  if(el) el.classList.add('active');
+  document.getElementById('list-header').textContent = name.charAt(0).toUpperCase()+name.slice(1);
+  loadMessages();
+}
+
+/* ---- Compose ---- */
+function initCompose(){
+  const users = getCol('users').filter(u=>u.id!==currentUser.id);
+  document.getElementById('compose-to').innerHTML = users.map(u=>`<option value="${u.id}">${u.name} (${u.role})</option>`).join('');
+}
+
+function sendMessage(){
+  const to = document.getElementById('compose-to').value;
+  const subject = document.getElementById('compose-subject').value.trim();
+  const body = document.getElementById('compose-body').value.trim();
+  if(!subject||!body){showToast('warning','Required Fields','Fill in subject and message.');return;}
+  MessageService.send(currentUser.id, to, subject, body);
+  showToast('success','Message Sent! 📨','Your message has been delivered.');
+  document.getElementById('compose-subject').value='';
+  document.getElementById('compose-body').value='';
+  closeModal('compose-modal');
+  loadMessages();
+}
+
+function refreshInbox(){ loadMessages(); showToast('info','Refreshed','Inbox is up to date.'); }
+
+/* ---- Init ---- */
+initCompose();
+loadMessages();
+
+// Poll for new messages every 30s
+setInterval(()=>{
+  const prevCount = allMessages.filter(m=>!m.read).length;
+  loadMessages();
+  const newCount = allMessages.filter(m=>!m.read).length;
+  if(newCount > prevCount) showToast('info','New Message','You have a new message!');
+}, 30000);
+</script>
+</body>
+</html>

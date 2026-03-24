@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>OnboardFlow — Fresher Dashboard</title>
+<link rel="stylesheet" href="css/styles.css"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+.wellness-slider{-webkit-appearance:none;appearance:none;width:100%;height:8px;border-radius:4px;outline:none;cursor:pointer;}
+.wellness-slider::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--primary-end));cursor:pointer;box-shadow:0 2px 8px rgba(99,102,241,.4);}
+.emoji-row{display:flex;justify-content:space-between;font-size:22px;margin-top:6px;}
+.phase-section{margin-bottom:32px;}
+.video-row,.doc-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);}
+.video-row:last-child,.doc-row:last-child{border-bottom:none;}
+.task-item{display:flex;align-items:flex-start;gap:12px;padding:14px;border:1px solid var(--border);border-radius:var(--radius-sm);margin-bottom:10px;cursor:pointer;transition:var(--transition);}
+.task-item:hover{border-color:var(--primary);background:rgba(99,102,241,.03);}
+.task-item.overdue{border-left:4px solid var(--danger);}
+.task-item.done{opacity:.65;}
+</style>
+</head>
+<body>
+<div id="toast-container"></div>
+<div class="layout">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">🚀</div>
+    <span class="logo-text gradient-text">OnboardFlow</span>
+  </div>
+  <nav class="sidebar-nav">
+    <a class="nav-item active" onclick="showSection('overview',this)">🏠 Overview</a>
+    <a class="nav-item" onclick="showSection('learning',this)">📚 Learning Path</a>
+    <a class="nav-item" onclick="showSection('tasks',this)">✅ My Tasks</a>
+    <a class="nav-item" onclick="showSection('wellness',this)">💚 Wellness</a>
+    <a class="nav-item" onclick="showSection('milestones',this)">🏆 Milestones</a>
+    <a class="nav-item" onclick="showSection('goals',this)">🎯 Goals</a>
+    <a class="nav-item" onclick="showSection('documents',this)">📄 Documents</a>
+    <a class="nav-item" onclick="showSection('credentials',this)">🔐 Credentials</a>
+    <a class="nav-item" onclick="showSection('intelligence',this)">🧠 Intelligence</a>
+    <a class="nav-item" href="inbox.html">📧 Inbox</a>
+  </nav>
+  <div class="sidebar-footer">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <div class="avatar avatar-sm" id="sb-avatar">AM</div>
+      <div style="flex:1;min-width:0;"><div style="font-size:13px;font-weight:600;" id="sb-name">Arjun Mehta</div><div style="font-size:11px;color:var(--text-secondary);">Fresher</div></div>
+      <button onclick="Auth.logout()" style="background:none;border:none;cursor:pointer;color:#94A3B8;font-size:18px;">⇥</button>
+    </div>
+  </div>
+</aside>
+
+<div class="main-content">
+  <div class="topbar">
+    <div><div class="page-title" id="topbar-title">My Dashboard</div><div class="page-subtitle" id="topbar-date"></div></div>
+    <div style="display:flex;gap:14px;align-items:center;">
+      <div class="streak-counter"><span class="streak-flame">🔥</span><span id="streak-val">12</span><span style="font-size:14px;font-weight:500;color:var(--text-secondary);">day streak</span></div>
+      <button onclick="Auth.logout()" class="btn-ghost btn-sm">Logout</button>
+    </div>
+  </div>
+
+  <div class="page-content">
+
+    <!-- OVERVIEW -->
+    <div id="section-overview" class="tab-content active">
+      <div class="grid-2 mb-6">
+        <!-- Profile Card -->
+        <div class="card" style="position:relative;overflow:hidden;">
+          <div style="position:absolute;top:0;left:0;right:0;height:80px;background:linear-gradient(135deg,var(--primary),var(--primary-end));"></div>
+          <div style="position:relative;text-align:center;padding-top:40px;">
+            <div class="avatar avatar-xl mx-auto" id="profile-avatar" style="margin:0 auto 12px;border:4px solid white;box-shadow:0 4px 16px rgba(99,102,241,.3);">AM</div>
+            <div style="font-size:20px;font-weight:800;" id="profile-name">Arjun Mehta</div>
+            <div class="text-muted text-sm" id="profile-dept">Engineering · Junior Developer</div>
+            <div class="mt-3 mb-3">
+              <svg width="100" height="100" viewBox="0 0 100 100" style="display:block;margin:0 auto;">
+                <defs><linearGradient id="pg" x1="0%" y1="0%" x2="100%"><stop offset="0%" stop-color="#6366F1"/><stop offset="100%" stop-color="#8B5CF6"/></linearGradient></defs>
+                <circle cx="50" cy="50" r="42" fill="none" stroke="#F1F5F9" stroke-width="8"/>
+                <circle cx="50" cy="50" r="42" fill="none" stroke="url(#pg)" stroke-width="8" stroke-linecap="round" stroke-dasharray="264" id="progress-ring" stroke-dashoffset="137" transform="rotate(-90 50 50)"/>
+                <text x="50" y="55" text-anchor="middle" style="font-size:18px;font-weight:800;fill:#0F172A;" id="progress-text">48%</text>
+              </svg>
+            </div>
+            <div class="text-sm text-muted" id="join-info">Joined 18 days ago</div>
+          </div>
+        </div>
+        <!-- Buddy Card -->
+        <div class="card">
+          <div class="section-title mb-4">🤝 Your Buddy</div>
+          <div id="buddy-card-content">Loading...</div>
+        </div>
+      </div>
+      <div class="grid-3">
+        <div class="stat-card">
+          <div class="stat-icon" style="background:rgba(99,102,241,.1);">📚</div>
+          <div class="stat-value gradient-text" id="ov-courses">3</div>
+          <div class="stat-label">Courses in Progress</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:rgba(16,185,129,.1);">✅</div>
+          <div class="stat-value" style="color:var(--success);" id="ov-tasks">8</div>
+          <div class="stat-label">Tasks Completed</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:rgba(20,184,166,.1);">💚</div>
+          <div class="stat-value" style="color:var(--secondary);" id="ov-wellness">7.4</div>
+          <div class="stat-label">Wellness Score</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEARNING PATH -->
+    <div id="section-learning" class="tab-content">
+      <div class="section-header mb-4">
+        <h2 class="section-title">📚 Learning Path</h2>
+        <span class="badge badge-primary" id="adaptive-badge"></span>
+      </div>
+      <div id="learning-path-content"></div>
+    </div>
+
+    <!-- TASKS -->
+    <div id="section-tasks" class="tab-content">
+      <h2 class="section-title mb-4">✅ My Tasks</h2>
+      <div id="tasks-content"></div>
+    </div>
+
+    <!-- WELLNESS -->
+    <div id="section-wellness" class="tab-content">
+      <h2 class="section-title mb-4">💚 Wellness Check-in</h2>
+      <div class="grid-2">
+        <div class="card">
+          <div class="section-title mb-4">Today's Check-in</div>
+          <div class="form-group">
+            <label class="form-label">Mood <span id="mood-emoji">😊</span> <strong id="mood-val">7</strong>/10</label>
+            <input type="range" class="wellness-slider" id="mood-slider" min="1" max="10" value="7" oninput="updateSlider('mood')"/>
+            <div class="emoji-row">😞😐🙂😊🤩</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Energy Level ⚡ <strong id="energy-val">7</strong>/10</label>
+            <input type="range" class="wellness-slider" id="energy-slider" min="1" max="10" value="7" oninput="updateSlider('energy')" style="background:linear-gradient(90deg,var(--secondary),#0D9488);"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Workload 📦 <strong id="workload-val">5</strong>/10</label>
+            <input type="range" class="wellness-slider" id="workload-slider" min="1" max="10" value="5" oninput="updateSlider('workload')" style="background:linear-gradient(90deg,var(--success),var(--warning));"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Optional Feedback</label>
+            <textarea class="form-input" id="wellness-feedback" placeholder="How are you feeling today?" rows="3"></textarea>
+          </div>
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;margin-bottom:16px;">
+            <input type="checkbox" id="anon-toggle" style="accent-color:var(--primary);"/> Submit anonymously
+          </label>
+          <button class="btn-primary w-full" style="justify-content:center;" onclick="submitWellness()">💚 Check In</button>
+        </div>
+        <div class="card">
+          <div class="section-title mb-4">7-Day Wellness Trend</div>
+          <div style="height:200px;"><canvas id="wellness-trend-chart"></canvas></div>
+          <div class="divider"></div>
+          <div class="section-title mb-3" style="font-size:14px;">💡 AI Wellness Tips</div>
+          <div id="wellness-tips"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MILESTONES -->
+    <div id="section-milestones" class="tab-content">
+      <h2 class="section-title mb-4">🏆 Milestone Timeline</h2>
+      <div class="card"><div class="timeline-track" id="milestones-track"></div></div>
+    </div>
+
+    <!-- GOALS -->
+    <div id="section-goals" class="tab-content">
+      <h2 class="section-title mb-4">🎯 Goal Setting</h2>
+      <div class="grid-2">
+        <div class="card">
+          <div class="section-title mb-4">Weekly Goal</div>
+          <div class="form-group"><label class="form-label">Week</label><input type="week" class="form-input" id="goal-week"/></div>
+          <div class="form-group"><label class="form-label">Goal</label><textarea class="form-input" id="goal-weekly-text" rows="3" placeholder="e.g. Complete React module and submit 2 PRs"></textarea></div>
+          <button class="btn-primary" onclick="setGoal('weekly')">🎯 Set Weekly Goal</button>
+        </div>
+        <div class="card">
+          <div class="section-title mb-4">Monthly Goal</div>
+          <div class="form-group"><label class="form-label">Month</label><input type="month" class="form-input" id="goal-month"/></div>
+          <div class="form-group"><label class="form-label">Goal</label><textarea class="form-input" id="goal-monthly-text" rows="3" placeholder="e.g. Complete Phase 1 and merge first PR"></textarea></div>
+          <button class="btn-primary" onclick="setGoal('monthly')">🎯 Set Monthly Goal</button>
+        </div>
+      </div>
+      <div class="card mt-4"><div class="section-title mb-4">Past Goals</div><div id="past-goals"></div></div>
+    </div>
+
+    <!-- DOCUMENTS -->
+    <div id="section-documents" class="tab-content">
+      <h2 class="section-title mb-4">📄 Document Library</h2>
+      <div id="docs-list"></div>
+    </div>
+
+    <!-- CREDENTIALS -->
+    <div id="section-credentials" class="tab-content">
+      <h2 class="section-title mb-4">🔐 Credential Vault</h2>
+      <div id="creds-content"></div>
+    </div>
+
+    <!-- INTELLIGENCE -->
+    <div id="section-intelligence" class="tab-content">
+      <h2 class="section-title mb-4">🧠 Intelligence Analyzer</h2>
+      <div class="grid-2">
+        <div class="card">
+          <div class="section-title mb-4">Engagement Score</div>
+          <div style="text-align:center;">
+            <div style="font-size:64px;font-weight:900;background:linear-gradient(135deg,var(--primary),var(--primary-end));-webkit-background-clip:text;-webkit-text-fill-color:transparent;" id="engagement-score">72</div>
+            <div class="text-muted text-sm">out of 100</div>
+            <div class="progress-bar mt-4" style="height:12px;"><div class="progress-fill" id="engagement-bar" style="width:72%;"></div></div>
+          </div>
+          <div class="divider"></div>
+          <div class="section-title mb-3" style="font-size:14px;">Risk Level</div>
+          <div id="risk-indicator-wrap"></div>
+        </div>
+        <div class="card">
+          <div class="section-title mb-3">💪 Strengths</div>
+          <div id="strengths-list"></div>
+          <div class="divider"></div>
+          <div class="section-title mb-3">📈 Areas for Improvement</div>
+          <div id="improvements-list"></div>
+          <div class="divider"></div>
+          <div class="section-title mb-3">🤖 AI Recommendations</div>
+          <div id="ai-recs"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</div>
+
+<!-- COURSE MODAL -->
+<div class="modal-overlay" id="course-modal">
+  <div class="modal modal-xl">
+    <div class="modal-header">
+      <span class="modal-title" id="course-modal-title">Course</span>
+      <button class="btn-close" onclick="closeModal('course-modal')">✕</button>
+    </div>
+    <div class="modal-body" id="course-modal-body"></div>
+  </div>
+</div>
+
+<!-- VIDEO MODAL -->
+<div class="modal-overlay" id="video-modal">
+  <div class="modal modal-lg">
+    <div class="modal-header"><span class="modal-title" id="video-title">Video</span><button class="btn-close" onclick="closeModal('video-modal')">✕</button></div>
+    <div class="modal-body"><div class="video-player-container"><iframe id="video-frame" allowfullscreen></iframe></div></div>
+  </div>
+</div>
+
+<!-- QUIZ MODAL -->
+<div class="modal-overlay" id="quiz-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <span class="modal-title" id="quiz-modal-title">Quiz</span>
+        <div class="text-sm text-muted" id="quiz-progress-label"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;">
+        <span class="quiz-timer" id="quiz-timer"></span>
+        <button class="btn-close" onclick="closeModal('quiz-modal')">✕</button>
+      </div>
+    </div>
+    <div class="modal-body" id="quiz-modal-body"></div>
+    <div class="modal-footer" id="quiz-modal-footer"></div>
+  </div>
+</div>
+
+<!-- TASK MODAL -->
+<div class="modal-overlay" id="task-modal">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title" id="task-modal-title">Task</span><button class="btn-close" onclick="closeModal('task-modal')">✕</button></div>
+    <div class="modal-body" id="task-modal-body"></div>
+    <div class="modal-footer" id="task-modal-footer"></div>
+  </div>
+</div>
+
+<script src="js/data.js"></script>
+<script>
+const currentUser = Auth.require('fresher');
+if(currentUser){
+  document.getElementById('sb-name').textContent = currentUser.name;
+  document.getElementById('sb-avatar').textContent = currentUser.avatar;
+  document.getElementById('profile-avatar').textContent = currentUser.avatar;
+  document.getElementById('profile-name').textContent = currentUser.name;
+  document.getElementById('streak-val').textContent = currentUser.streak||0;
+}
+document.getElementById('topbar-date').textContent = new Date().toLocaleDateString('en-IN',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+
+const myProfile = findInCol('fresherProfiles', p=>p.fresherId===currentUser?.id) || {overallProgress:48,department:'Engineering',designation:'Junior Developer',wellnessIndex:7.4,tasksCompleted:8,tasksTotal:14};
+
+// Init profile card
+document.getElementById('profile-dept').textContent = `${myProfile.department} · ${myProfile.designation}`;
+document.getElementById('join-info').textContent = `Joined ${Math.round((new Date()-new Date(currentUser?.joinDate||myProfile.startDate))/(86400000))} days ago`;
+const pct = myProfile.overallProgress;
+document.getElementById('progress-text').textContent = pct+'%';
+document.getElementById('progress-ring').style.strokeDashoffset = 264*(1-pct/100);
+document.getElementById('ov-tasks').textContent = myProfile.tasksCompleted;
+document.getElementById('ov-wellness').textContent = myProfile.wellnessIndex;
+
+// Buddy card
+function renderBuddyCard(){
+  const ba = findInCol('buddyAssignments', b=>b.fresherId===currentUser?.id);
+  const container = document.getElementById('buddy-card-content');
+  if(ba){
+    const buddy = findInCol('users', u=>u.id===ba.buddyId);
+    if(buddy){
+      container.innerHTML = `
+        <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px;">
+          <div class="avatar avatar-lg">${buddy.avatar}</div>
+          <div><div style="font-size:18px;font-weight:700;">${buddy.name}</div><div class="text-muted text-sm">${buddy.department} · ${buddy.designation}</div><div class="mt-1"><span class="badge badge-success">🟢 Active Buddy</span></div></div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn-primary btn-sm" onclick="contactBuddy('${buddy.id}')">💬 Message</button>
+          <button class="btn-ghost btn-sm" onclick="openModal('schedule-modal')">📅 Schedule Meeting</button>
+        </div>`;
+      return;
+    }
+  }
+  container.innerHTML = `<div class="text-muted text-sm">No buddy assigned yet. Contact admin to get matched!</div>`;
+}
+renderBuddyCard();
+
+function contactBuddy(id){ window.location.href='inbox.html'; }
+
+/* ---- Section Navigation ---- */
+function showSection(name, el){
+  document.querySelectorAll('.tab-content').forEach(s=>s.classList.remove('active'));
+  document.getElementById('section-'+name).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  if(el) el.classList.add('active');
+  const titles={overview:'My Dashboard',learning:'Learning Path',tasks:'My Tasks',wellness:'Wellness Check-in',milestones:'Milestones',goals:'Goals',documents:'Documents',credentials:'Credential Vault',intelligence:'Intelligence Analyzer'};
+  document.getElementById('topbar-title').textContent = titles[name]||name;
+  if(name==='learning') renderLearning();
+  if(name==='tasks') renderTasks();
+  if(name==='wellness') renderWellnessSection();
+  if(name==='milestones') renderMilestones();
+  if(name==='goals') renderGoals();
+  if(name==='documents') renderDocs();
+  if(name==='credentials') renderCreds();
+  if(name==='intelligence') renderIntelligence();
+}
+
+/* ---- Learning Path ---- */
+function renderLearning(){
+  const courses = LearningService.getCourses();
+  const phases = [{id:1,label:'Phase 1: Foundation (Days 1–30)'},{id:2,label:'Phase 2: Growth (Days 31–60)'},{id:3,label:'Phase 3: Excellence (Days 61–90)'}];
+  const avgScore = filterCol('quizAttempts', qa=>true).length ? filterCol('quizAttempts', qa=>true).reduce((a,b)=>a+b.score,0)/filterCol('quizAttempts', qa=>true).length : null;
+  let badge = '';
+  if(avgScore!==null){
+    if(avgScore<70) badge=`<span class="badge badge-warning">⚠️ Remedial course assigned</span>`;
+    else if(avgScore>85) badge=`<span class="badge badge-success">🚀 Advanced courses unlocked!</span>`;
+  }
+  document.getElementById('adaptive-badge').innerHTML = badge;
+  document.getElementById('learning-path-content').innerHTML = phases.map(ph=>{
+    const pCourses = courses.filter(c=>c.phase===ph.id);
+    return `<div class="phase-section">
+      <div class="phase-header"><div class="phase-icon">${{1:'🌱',2:'🌿',3:'🌳'}[ph.id]}</div><div><div class="phase-name">${ph.label}</div></div></div>
+      <div class="grid-auto">${pCourses.map(c=>courseCard(c)).join('')}</div>
+    </div>`;
+  }).join('');
+}
+
+function courseCard(c){
+  const locked = c.locked;
+  return `<div class="course-card ${locked?'locked':''}" onclick="${locked?`showToast('warning','Course Locked','Complete prerequisites first.')`:  `openCourse('${c.id}')`}">
+    ${locked?`<div class="lock-icon">🔒</div>`:''}
+    <div class="course-icon">${c.icon}</div>
+    <div class="course-title">${c.title}</div>
+    <div class="course-meta">
+      <span>${c.duration}</span>
+      <span class="difficulty ${c.difficulty}">${c.difficulty}</span>
+    </div>
+    <div class="progress-bar mb-2"><div class="progress-fill" style="width:${c.progress}%;"></div></div>
+    <div style="font-size:12px;color:var(--text-secondary);font-weight:600;">${c.progress}% Complete ${c.completedAt?'✅':''}</div>
+  </div>`;
+}
+
+/* ---- Open Course Modal ---- */
+let activeCourseId = null;
+function openCourse(courseId){
+  activeCourseId = courseId;
+  const course = findInCol('courses', c=>c.id===courseId);
+  const content = LearningService.getCourseContent(courseId);
+  document.getElementById('course-modal-title').textContent = `${course.icon} ${course.title}`;
+  const progress = course.progress||0;
+  document.getElementById('course-modal-body').innerHTML = `
+    <div class="mb-4">
+      <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:600;margin-bottom:8px;"><span>Overall Progress</span><span>${progress}%</span></div>
+      <div class="progress-bar" style="height:10px;"><div class="progress-fill" style="width:${progress}%;"></div></div>
+    </div>
+    ${content.videos.length?`
+    <div class="card mb-4">
+      <div class="section-title mb-3">📹 Videos</div>
+      ${content.videos.map(v=>`
+        <div class="video-row">
+          <span>${v.watched?'✅':'▶️'}</span>
+          <div style="flex:1;"><div style="font-size:14px;font-weight:500;">${v.title}</div><div class="text-xs text-muted">${v.duration}</div></div>
+          <button class="btn-primary btn-xs" onclick="watchVideo('${courseId}','${v.id}','${v.youtubeId}','${v.title}')">${v.watched?'Rewatch':'Watch'}</button>
+        </div>`).join('')}
+    </div>`:''}
+    ${content.documents.length?`
+    <div class="card mb-4">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <div class="section-title">📄 Documents</div>
+        <button class="btn-ghost btn-xs" onclick="acknowledgeAll('${courseId}')">Acknowledge All</button>
+      </div>
+      ${content.documents.map(d=>`
+        <div class="doc-row">
+          <span>${d.acknowledged?'✅':'📄'}</span>
+          <div style="flex:1;"><div style="font-size:14px;font-weight:500;">${d.title}</div><div class="text-xs text-muted">${d.type} · ${d.size}</div></div>
+          <button class="btn-ghost btn-xs" onclick="downloadDoc('${d.title}')">📥 Download</button>
+          <button class="btn-${d.acknowledged?'ghost':'success'} btn-xs" onclick="acknowledgeDoc('${courseId}','${d.id}',this)">${d.acknowledged?'✅ Acked':'Acknowledge'}</button>
+        </div>`).join('')}
+    </div>`:''}
+    ${content.references.length?`
+    <div class="card mb-4">
+      <div class="section-title mb-3">📚 References</div>
+      ${content.references.map(r=>`<div style="padding:8px 0;border-bottom:1px solid var(--border);font-size:14px;">🔗 <a href="${r.url}" style="color:var(--primary);font-weight:500;">${r.title}</a></div>`).join('')}
+    </div>`:''}
+    ${content.quizzes.length?`
+    <div class="card">
+      <div class="section-title mb-3">📝 Quizzes & Tests</div>
+      <div class="text-xs text-muted mb-3">Passing Score: 70%</div>
+      ${content.quizzes.map(q=>`
+        <div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);">
+          <div style="flex:1;"><div style="font-size:14px;font-weight:600;">${q.title} <span class="text-xs text-muted">(${q.questions} questions)</span></div>
+            ${q.taken?`<div class="text-xs mt-1"><span class="${q.score>=q.passingScore?'text-success':'text-danger'}">Score: ${q.score}% ${q.score>=q.passingScore?'✅':'❌'}</span></div>`:'<div class="text-xs text-muted mt-1">Not taken yet</div>'}
+          </div>
+          <button class="btn-${q.taken?'ghost':'primary'} btn-xs" onclick="startQuiz('${courseId}','${q.id}')">${q.taken?'Retake':'Take '+q.type.charAt(0).toUpperCase()+q.type.slice(1)}</button>
+        </div>`).join('')}
+    </div>`:''}`;
+  openModal('course-modal');
+}
+
+function watchVideo(courseId, videoId, youtubeId, title){
+  document.getElementById('video-title').textContent = title;
+  document.getElementById('video-frame').src = `https://www.youtube.com/embed/${youtubeId}?autoplay=1`;
+  LearningService.markVideoWatched(courseId, videoId);
+  openModal('video-modal');
+  setTimeout(()=>{ openCourse(courseId); }, 100);
+}
+
+function acknowledgeDoc(courseId, docId, btn){
+  LearningService.acknowledgeDoc(courseId, docId);
+  btn.textContent='✅ Acked'; btn.className='btn-ghost btn-xs';
+  showToast('success','Acknowledged','Document marked as read.');
+  LearningService.recalcProgress(courseId);
+}
+
+function acknowledgeAll(courseId){
+  const content = LearningService.getCourseContent(courseId);
+  content.documents.forEach(d=>LearningService.acknowledgeDoc(courseId, d.id));
+  showToast('success','All Acknowledged','All documents acknowledged.');
+  openCourse(courseId);
+}
+
+function downloadDoc(title){ showToast('info','Download','Downloading '+title+'...'); }
+
+/* ---- Quiz ---- */
+let quizState = {};
+function startQuiz(courseId, quizId){
+  const content = LearningService.getCourseContent(courseId);
+  const quiz = content.quizzes.find(q=>q.id===quizId);
+  if(!quiz||!quiz.items||!quiz.items.length){ showToast('info','No Questions','This assessment has no questions in demo mode.'); return; }
+  quizState = { courseId, quizId, quiz, current:0, answers:[], timeLeft: quiz.questions*30, interval:null };
+  renderQuizQuestion();
+  startTimer();
+  openModal('quiz-modal');
+}
+
+function renderQuizQuestion(){
+  const {quiz, current} = quizState;
+  const q = quiz.items[current];
+  if(!q) return;
+  document.getElementById('quiz-modal-title').textContent = quiz.title;
+  document.getElementById('quiz-progress-label').textContent = `Question ${current+1} of ${quiz.items.length}`;
+  document.getElementById('quiz-modal-body').innerHTML = `
+    <div class="quiz-question">
+      <div class="quiz-q-text">${current+1}. ${q.q}</div>
+      <div class="quiz-options">${q.opts.map((opt,i)=>`
+        <div class="quiz-option" id="opt-${i}" onclick="selectOption(${i})">
+          <span style="width:22px;height:22px;border-radius:50%;border:2px solid var(--border);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;">${String.fromCharCode(65+i)}</span>
+          ${opt}
+        </div>`).join('')}
+      </div>
+    </div>`;
+  document.getElementById('quiz-modal-footer').innerHTML = `
+    <button class="btn-ghost" onclick="closeModal('quiz-modal')">Exit</button>
+    <button class="btn-primary" onclick="nextQuestion()" id="next-quiz-btn" disabled>Next →</button>`;
+}
+
+function selectOption(idx){
+  quizState.selectedOption = idx;
+  document.querySelectorAll('.quiz-option').forEach((el,i)=>{
+    el.classList.toggle('selected', i===idx);
+  });
+  document.getElementById('next-quiz-btn').disabled = false;
+}
+
+function nextQuestion(){
+  const {quiz, current} = quizState;
+  quizState.answers.push(quizState.selectedOption);
+  quizState.selectedOption = undefined;
+  if(current+1 >= quiz.items.length){ finishQuiz(); return; }
+  quizState.current++;
+  renderQuizQuestion();
+}
+
+function finishQuiz(){
+  clearInterval(quizState.interval);
+  const {quiz, answers, courseId, quizId} = quizState;
+  const correct = answers.filter((a,i)=>a===quiz.items[i]?.answer).length;
+  const score = Math.round((correct/quiz.items.length)*100);
+  LearningService.saveQuizResult(courseId, quizId, score);
+  document.getElementById('quiz-modal-body').innerHTML = `
+    <div style="text-align:center;padding:24px;">
+      <div style="font-size:56px;margin-bottom:16px;">${score>=70?'🎉':'😔'}</div>
+      <div style="font-size:32px;font-weight:800;color:${score>=70?'var(--success)':'var(--danger)'};">${score}%</div>
+      <div style="font-size:16px;margin-top:8px;">${correct}/${quiz.items.length} correct</div>
+      <div class="mt-3 badge ${score>=70?'badge-success':'badge-danger'}">${score>=70?'PASSED ✅':'FAILED ❌'}</div>
+      ${score<70?`<p class="text-sm text-muted mt-4">Score below passing threshold. A remedial course has been recommended.</p>`:''}
+    </div>`;
+  document.getElementById('quiz-modal-footer').innerHTML = `<button class="btn-primary" onclick="closeModal('quiz-modal');openCourse('${courseId}')">Back to Course</button>`;
+  showToast(score>=70?'success':'warning', score>=70?'Quiz Passed!':'Below Passing Score', `You scored ${score}%.`);
+}
+
+function startTimer(){
+  const el = document.getElementById('quiz-timer');
+  quizState.interval = setInterval(()=>{
+    quizState.timeLeft--;
+    const m = Math.floor(quizState.timeLeft/60), s = quizState.timeLeft%60;
+    if(el) el.textContent = `${m}:${s.toString().padStart(2,'0')}`;
+    if(quizState.timeLeft<=0){ clearInterval(quizState.interval); finishQuiz(); }
+  },1000);
+}
+
+/* ---- Tasks ---- */
+function renderTasks(){
+  const tasks = filterCol('tasks', t=>t.fresherId===currentUser?.id);
+  const container = document.getElementById('tasks-content');
+  const pending = tasks.filter(t=>t.status!=='done');
+  const done = tasks.filter(t=>t.status==='done');
+  container.innerHTML = `
+    <div class="section-header mb-3"><div style="font-weight:700;">Pending (${pending.length})</div></div>
+    ${pending.map(taskItem).join('')}
+    <div class="section-header mt-4 mb-3"><div style="font-weight:700;">Completed (${done.length})</div></div>
+    ${done.map(taskItem).join('')}`;
+}
+
+function taskItem(t){
+  const pBadge = {high:'badge-danger',medium:'badge-warning',low:'badge-success'};
+  return `<div class="task-item ${t.status}" onclick="openTaskModal('${t.id}')">
+    <div style="margin-top:2px;font-size:20px;">${t.status==='done'?'✅':t.status==='overdue'?'🔴':'⬜'}</div>
+    <div style="flex:1;">
+      <div style="font-weight:600;font-size:14px;${t.status==='done'?'text-decoration:line-through;color:var(--text-secondary);':''}">${t.title}</div>
+      <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;">
+        <span class="badge badge-gray text-xs">📅 ${t.dueDate}</span>
+        <span class="badge ${pBadge[t.priority]} text-xs">${t.priority}</span>
+        ${t.status==='overdue'?`<span class="badge badge-danger text-xs">OVERDUE</span>`:''}
+        <span class="badge badge-gray text-xs">${t.category}</span>
+      </div>
+    </div>
+  </div>`;
+}
+
+function openTaskModal(taskId){
+  const task = findInCol('tasks', t=>t.id===taskId);
+  if(!task) return;
+  document.getElementById('task-modal-title').textContent = task.title;
+  document.getElementById('task-modal-body').innerHTML = `
+    <p class="text-sm mb-4">${task.desc||'No description provided.'}</p>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;">
+      <span class="badge badge-gray">📅 Due: ${task.dueDate}</span>
+      <span class="badge badge-${task.status==='overdue'?'danger':task.status==='done'?'success':'warning'}">${task.status.toUpperCase()}</span>
+      <span class="badge badge-gray">${task.priority} priority</span>
+    </div>
+    <div class="form-group"><label class="form-label">Upload Proof</label><div class="dropzone"><div class="dropzone-icon">📎</div><div class="dropzone-text"><span>Browse files</span> to upload proof</div></div></div>`;
+  document.getElementById('task-modal-footer').innerHTML = `
+    <button class="btn-ghost" onclick="closeModal('task-modal')">Close</button>
+    <button class="btn-ghost" onclick="showToast('info','Clarification','Request sent to your buddy.')">❓ Request Clarification</button>
+    ${task.status!=='done'?`<button class="btn-success" onclick="completeTask('${task.id}')">✅ Mark Complete</button>`:''}`;
+  openModal('task-modal');
+}
+
+function completeTask(id){
+  updateInCol('tasks', id, {status:'done'});
+  showToast('success','Task Completed!','Great work! Keep the streak going 🔥');
+  closeModal('task-modal');
+  renderTasks();
+}
+
+/* ---- Wellness Section ---- */
+function updateSlider(type){
+  const val = document.getElementById(type+'-slider').value;
+  document.getElementById(type+'-val').textContent = val;
+  const emojis = ['','😞','😞','😐','😐','🙂','🙂','😊','😊','🤩','🤩'];
+  if(type==='mood') document.getElementById('mood-emoji').textContent = emojis[val]||'😊';
+}
+
+function renderWellnessSection(){
+  const trend = WellnessService.getTrend(currentUser?.id||'fresher1');
+  const labels = trend.map(c=>new Date(c.date).toLocaleDateString('en',{weekday:'short'}));
+  const ctx = document.getElementById('wellness-trend-chart').getContext('2d');
+  const grad = ctx.createLinearGradient(0,0,0,200);
+  grad.addColorStop(0,'rgba(16,185,129,0.25)'); grad.addColorStop(1,'rgba(16,185,129,0)');
+  new Chart(ctx,{type:'line',data:{labels,datasets:[{label:'Wellness',data:trend.map(c=>WellnessService.calculate(c.mood,c.energy,c.workload)),borderColor:'#10B981',backgroundColor:grad,tension:0.4,fill:true,pointRadius:4,borderWidth:2.5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{min:0,max:10,grid:{color:'rgba(0,0,0,0.04)'}},x:{grid:{display:false}}}}});
+  const avg = trend.length ? trend.reduce((a,c)=>a+WellnessService.calculate(c.mood,c.energy,c.workload),0)/trend.length : 5;
+  document.getElementById('wellness-tips').innerHTML = WellnessService.getTips(avg).map(t=>`<div style="display:flex;gap:8px;margin-bottom:10px;"><span>💡</span><span class="text-sm">${t}</span></div>`).join('');
+}
+
+function submitWellness(){
+  const mood = +document.getElementById('mood-slider').value;
+  const energy = +document.getElementById('energy-slider').value;
+  const workload = +document.getElementById('workload-slider').value;
+  const feedback = document.getElementById('wellness-feedback').value;
+  const anon = document.getElementById('anon-toggle').checked;
+  const score = WellnessService.checkIn(currentUser?.id||'fresher1', mood, energy, workload, feedback, anon);
+  showToast('success','Checked In! 💚',`Your wellness score today: ${score}/10`);
+  document.getElementById('wellness-feedback').value='';
+  renderWellnessSection();
+}
+
+/* ---- Milestones ---- */
+function renderMilestones(){
+  const milestones = filterCol('milestones', m=>m.fresherId===(currentUser?.id||'fresher1'));
+  document.getElementById('milestones-track').innerHTML = milestones.map(m=>`
+    <div class="milestone-item">
+      <div class="milestone-dot ${m.status}">${m.status==='completed'?'✅':m.status==='current'?m.icon:m.icon}</div>
+      <div class="milestone-label">${m.title}</div>
+      <div class="milestone-date">${m.date}</div>
+    </div>`).join('');
+}
+
+/* ---- Goals ---- */
+function renderGoals(){
+  const wGoals = filterCol('weeklyGoals', g=>g.fresherId===(currentUser?.id||'fresher1'));
+  const mGoals = filterCol('monthlyGoals', g=>g.fresherId===(currentUser?.id||'fresher1'));
+  const all = [...wGoals,...mGoals].sort((a,b)=>b.setDate.localeCompare(a.setDate));
+  document.getElementById('past-goals').innerHTML = all.length ? all.map(g=>`
+    <div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);">
+      <span>${g.status==='completed'?'✅':'🎯'}</span>
+      <div style="flex:1;"><div style="font-weight:600;font-size:14px;">${g.goal}</div><div class="text-xs text-muted">${g.week||g.month}</div></div>
+      <span class="badge ${g.status==='completed'?'badge-success':'badge-primary'}">${g.status}</span>
+      ${g.status!=='completed'?`<button class="btn-success btn-xs" onclick="completeGoal('${g.id}','${g.week?'weeklyGoals':'monthlyGoals}'}')">✅</button>`:''}
+    </div>`).join('') : '<p class="text-muted text-sm">No goals set yet.</p>';
+}
+
+function setGoal(type){
+  const text = document.getElementById('goal-'+type+'-text').value.trim();
+  if(!text){showToast('warning','Enter Goal','Please write your goal.');return;}
+  const period = type==='weekly' ? document.getElementById('goal-week').value : document.getElementById('goal-month').value;
+  const col = type==='weekly'?'weeklyGoals':'monthlyGoals';
+  const key = type==='weekly'?'week':'month';
+  addToCol(col,{id:genId(),fresherId:currentUser?.id||'fresher1',[key]:period,goal:text,status:'active',setDate:today()});
+  showToast('success','Goal Set!','Your goal has been saved.');
+  document.getElementById('goal-'+type+'-text').value='';
+  renderGoals();
+}
+
+function completeGoal(id, col){ updateInCol(col.replace("'}",''), id, {status:'completed'}); renderGoals(); showToast('success','Goal Completed! 🎉','Keep it up!'); }
+
+/* ---- Documents ---- */
+function renderDocs(){
+  const docs = getCol('documents');
+  const acks = getCol('documentAcknowledgments');
+  document.getElementById('docs-list').innerHTML = docs.map(d=>{
+    const isAcked = !!acks.find(a=>a.docId===d.id&&a.fresherId===(currentUser?.id));
+    return `<div class="card mb-3" style="display:flex;align-items:center;gap:14px;">
+      <div style="font-size:28px;">📄</div>
+      <div style="flex:1;"><div style="font-weight:600;">${d.title}</div><div class="text-xs text-muted">${d.category} · ${d.size} · ${d.version}</div></div>
+      <button class="btn-ghost btn-xs" onclick="showToast('info','Download','Downloading ${d.title}...')">📥 Download</button>
+      <button class="btn-${isAcked?'ghost':'success'} btn-xs" onclick="ackDoc('${d.id}',this)">${isAcked?'✅ Acknowledged':'Acknowledge'}</button>
+    </div>`;
+  }).join('');
+}
+
+function ackDoc(docId, btn){
+  addToCol('documentAcknowledgments',{id:genId(),docId,fresherId:currentUser?.id,acknowledgedAt:today()});
+  btn.textContent='✅ Acknowledged'; btn.className='btn-ghost btn-xs';
+  showToast('success','Document Acknowledged','Recorded successfully.');
+}
+
+/* ---- Credentials ---- */
+function renderCreds(){
+  const creds = CredentialService.getFresherCreds(currentUser?.id||'fresher1');
+  const icons = {Email:'📧',Slack:'💬',GitHub:'🐙',Jira:'🔵',VPN:'🔒',Equipment:'💻'};
+  document.getElementById('creds-content').innerHTML = creds.length ? creds.map(c=>`
+    <div class="accordion-item mb-2">
+      <div class="accordion-header" onclick="this.closest('.accordion-item').classList.toggle('open')">
+        <span>${icons[c.type.split(' ')[0]]||'🔑'} ${c.type}</span>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="cred-status cred-${c.status}">${c.status.toUpperCase()}</span>
+          <span class="accordion-chevron">▾</span>
+        </div>
+      </div>
+      <div class="accordion-body">
+        <div class="text-sm mb-2"><strong>Username:</strong> ${c.username||'—'}</div>
+        <div class="text-sm mb-3"><strong>Password:</strong> <span id="cpw-${c.id}">••••••••</span>
+          <button class="btn-ghost btn-xs ml-2" onclick="toggleRevealPw('${c.id}','${c.password||''}')">👁 Reveal</button>
+        </div>
+        <div style="display:flex;gap:8px;">
+          ${!c.acknowledgedAt?`<button class="btn-success btn-xs" onclick="ackCred('${c.id}')">✅ Acknowledge Receipt</button>`:'<span class="badge badge-success">✅ Acknowledged</span>'}
+          <button class="btn-ghost btn-xs" onclick="showToast('info','Report','Issue reported to IT.')">⚠️ Report Issue</button>
+        </div>
+      </div>
+    </div>`).join('') : '<div class="card text-center text-muted p-4">No credentials provisioned yet. Contact admin.</div>';
+}
+
+function toggleRevealPw(id,pw){
+  const el = document.getElementById('cpw-'+id);
+  el.textContent = el.textContent.includes('•') ? pw : '••••••••';
+}
+
+function ackCred(id){ updateInCol('credentials', id, {acknowledgedAt:today()}); showToast('success','Acknowledged','Credential receipt confirmed.'); renderCreds(); }
+
+/* ---- Intelligence ---- */
+function renderIntelligence(){
+  const profile = findInCol('fresherProfiles', p=>p.fresherId===(currentUser?.id||'fresher1')) || myProfile;
+  const eng = IntelligenceService.getEngagementScore(currentUser?.id||'fresher1');
+  const risk = IntelligenceService.getRiskScore(currentUser?.id||'fresher1');
+  document.getElementById('engagement-score').textContent = eng;
+  document.getElementById('engagement-bar').style.width = eng+'%';
+  const riskClass = risk<30?'risk-low':risk<60?'risk-medium':'risk-high';
+  const riskLabel = risk<30?'Low':'risk'<60?'Medium':'High';
+  document.getElementById('risk-indicator-wrap').innerHTML = `<div class="risk-indicator ${riskClass}" style="font-size:16px;">● ${risk<30?'Low Risk':risk<60?'Medium Risk':'High Risk'} (${risk}/100)</div>`;
+  const strengths = IntelligenceService.getStrengths(profile);
+  document.getElementById('strengths-list').innerHTML = strengths.map(s=>`<div style="display:flex;gap:8px;margin-bottom:8px;"><span>💪</span><span class="text-sm">${s}</span></div>`).join('');
+  const improvements = IntelligenceService.getImprovements(profile);
+  document.getElementById('improvements-list').innerHTML = improvements.map(i=>`<div style="display:flex;gap:8px;margin-bottom:8px;"><span>📈</span><span class="text-sm">${i}</span></div>`).join('');
+  const recs = ['Complete pending tasks before their deadlines','Log your wellness check-in daily to maintain streak','Schedule a meeting with your buddy this week'];
+  document.getElementById('ai-recs').innerHTML = recs.map(r=>`<div style="display:flex;gap:8px;margin-bottom:8px;"><span>🤖</span><span class="text-sm">${r}</span></div>`).join('');
+}
+</script>
+</body>
+</html>
